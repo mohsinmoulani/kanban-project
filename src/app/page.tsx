@@ -4,8 +4,6 @@ import { redirect } from "next/navigation";
 import { INITIAL_BOARD } from "@/data/initialBoard";
 import { createClient } from "@/lib/supabase/server";
 
-export const instant = false;
-
 export default function Home() {
   return (
     <Suspense fallback={<main className="min-h-screen animate-pulse bg-slate-50 dark:bg-[#0B0F19]" />}>
