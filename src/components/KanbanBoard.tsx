@@ -14,17 +14,36 @@ import {
 } from "@dnd-kit/core";
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { Layers } from "lucide-react";
-import { useReducer, useState } from "react";
+import { useEffect, useReducer, useState } from "react";
 import { INITIAL_BOARD } from "@/data/initialBoard";
 import { boardReducer, findColumnByItemId } from "@/lib/boardReducer";
 import { KanbanCardItem } from "@/types/kanban";
 import { KanbanCard } from "./KanbanCard";
 import { KanbanColumn } from "./KanbanColumn";
 import { ThemeToggle } from "./ThemeToggle";
+import { BoardState } from "@/types/kanban";
+import { createClient } from "@/lib/supabase/client";
 
-export function KanbanBoard() {
-  const [board, dispatch] = useReducer(boardReducer, INITIAL_BOARD);
+export function KanbanBoard({ initialBoard = INITIAL_BOARD, userEmail = "", userId = "" }: { initialBoard?: BoardState; userEmail?: string; userId?: string }) {
+  const [board, dispatch] = useReducer(boardReducer, initialBoard);
   const [activeCard, setActiveCard] = useState<KanbanCardItem | null>(null);
+  const [saveError, setSaveError] = useState("");
+
+  useEffect(() => {
+    const supabase = createClient();
+    const timeout = window.setTimeout(async () => {
+      const { error } = await supabase.from("user_boards").upsert(
+        { user_id: userId, board, updated_at: new Date().toISOString() },
+        { onConflict: "user_id" }
+      );
+      setSaveError(
+        error
+          ? `Could not save your board: ${error.message}${error.code ? ` (${error.code})` : ""}`
+          : ""
+      );
+    }, 250);
+    return () => window.clearTimeout(timeout);
+  }, [board, userId]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -86,11 +105,25 @@ export function KanbanBoard() {
             </div>
           </div>
 
-          <ThemeToggle />
+          <div className="flex items-center gap-3">
+            {userEmail && <span className="hidden text-xs text-slate-500 sm:inline">{userEmail}</span>}
+            <ThemeToggle />
+            <button
+              type="button"
+              onClick={async () => {
+                await createClient().auth.signOut();
+                window.location.assign("/login");
+              }}
+              className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              Sign out
+            </button>
+          </div>
         </div>
       </header>
 
       <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-6 sm:px-6">
+        {saveError && <p role="alert" className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">{saveError}</p>}
         <DndContext
           id="cadence-dnd-context"
           sensors={sensors}
