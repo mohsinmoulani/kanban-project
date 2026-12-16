@@ -1,9 +1,20 @@
+import { Suspense } from "react";
 import { KanbanBoard } from "@/components/KanbanBoard";
 import { redirect } from "next/navigation";
 import { INITIAL_BOARD } from "@/data/initialBoard";
 import { createClient } from "@/lib/supabase/server";
 
-export default async function Home() {
+export const instant = false;
+
+export default function Home() {
+  return (
+    <Suspense fallback={<main className="min-h-screen animate-pulse bg-slate-50 dark:bg-[#0B0F19]" />}>
+      <AuthenticatedBoard />
+    </Suspense>
+  );
+}
+
+async function AuthenticatedBoard() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
