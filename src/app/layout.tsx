@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Cadence | Kanban Project Board",
+  title: "Maintance Status | Automation Project Board",
   description: "Streamlined Kanban project management workspace.",
 };
 
